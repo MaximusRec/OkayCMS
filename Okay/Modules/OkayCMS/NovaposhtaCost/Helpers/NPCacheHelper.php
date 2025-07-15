@@ -183,21 +183,35 @@ class NPCacheHelper
         $this->rememberStartUpdateTime();
         foreach ($this->getUpdatedWarehousesTypes() as $warehouseTypeDTO) {
             $page = 1;
+            $successResultArr[$warehouseTypeDTO->getTypeRef()] = 0;
             do {
-                $pagesNum = $this->updateWarehousesCache($warehouseTypeDTO->getTypeRef(), $page++, 1000);
+                $pagesNum = $this->updateWarehousesCache($warehouseTypeDTO->getTypeRef(), $page, 1000);
+                if ($pagesNum == $page) { $successResultArr[$warehouseTypeDTO->getTypeRef()] = 1; }
+                $page++;
             } while ($pagesNum !== null && $page <= $pagesNum);
         }
-        $this->removeRedundant(Init::UPDATE_TYPE_WAREHOUSES);
+        
+        if (!empty($successResultArr) && !in_array(0, $successResultArr)) {
+            $successResult = 1; 
+        } else {
+            $successResult = 0;
+        }
+
+        $this->removeRedundant(Init::UPDATE_TYPE_WAREHOUSES, '', $successResult);
     }
 
     public function cronUpdateCitiesCache()
     {
+        $successResult = 0;
         $this->rememberStartUpdateTime();
         $page = 1;
         do {
-            $pagesNum = $this->updateCitiesCache($page++, 1000);
+            $pagesNum = $this->updateCitiesCache($page, 1000);
+            if ($pagesNum ==$page) { $successResult = 1; }
+            $page++;
         } while ($pagesNum !== null && $page <= $pagesNum);
-        $this->removeRedundant(Init::UPDATE_TYPE_CITIES);
+
+        $this->removeRedundant(Init::UPDATE_TYPE_CITIES, '', $successResult);
     }
 
     /**
@@ -208,7 +222,7 @@ class NPCacheHelper
      *
      * Видаляє старі дані, які після оновлення не прийшли з API НП.
      */
-    public function removeRedundant(string $removeType, string $typeRef = ''): bool
+    public function removeRedundant(string $removeType, string $typeRef = '', $successResult = 0): bool
     {
         /** @var NPCitiesEntity $citiesEntity */
         $citiesEntity = $this->entityFactory->get(NPCitiesEntity::class);
@@ -216,6 +230,10 @@ class NPCacheHelper
         $warehousesEntity = $this->entityFactory->get(NPWarehousesEntity::class);
 
         if (!$startUpdateTime = $this->getStartUpdateTime()) {
+            return false;
+        }
+
+        if (empty($successResult)) {
             return false;
         }
 
@@ -262,6 +280,8 @@ class NPCacheHelper
 
     private function getDate(): string
     {
+        date_default_timezone_set("Europe/Kiev");
+
         return date('Y-m-d H:i:s', time());
     }
 }

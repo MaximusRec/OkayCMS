@@ -26,7 +26,7 @@ class NovaposhtaCostSearchController
             'methodProperties' => [
                 'StreetName'=> $query,
                 'SettlementRef' => $ref,
-                'Limit'=> 10,
+                'Limit'=> '10',
             ],
         ];
         
@@ -64,7 +64,7 @@ class NovaposhtaCostSearchController
             'calledMethod' => 'searchSettlements',
             'methodProperties' => [
                 'CityName'=> $query,
-                'Limit'=> 25,
+                'Limit'=> '25',
             ],
         ];
 
